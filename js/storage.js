@@ -4,7 +4,7 @@ const weatherStore = localforage.createInstance({
     driver: localforage.INDEXEDDB
 });
 
-async function saveWeatherToCache(city, data, latitude, longitude, searchText) {
+async function saveWeatherToCache(city, data, latitude, longitude, searchText, signal) {
     const key = `city:${city.toLowerCase()}`;
 
     await weatherStore.setItem(key, {
@@ -16,7 +16,9 @@ async function saveWeatherToCache(city, data, latitude, longitude, searchText) {
         savedAt: Date.now()
     });
 
-    await weatherStore.setItem('lastWeatherKey', key);
+    if (!signal?.aborted) {
+        await weatherStore.setItem('lastWeatherKey', key);
+    }
 }
 
 async function getWeatherFromCache(city) {
