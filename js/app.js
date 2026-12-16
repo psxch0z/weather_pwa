@@ -43,7 +43,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
         `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latitude}&lon=${longitude}`;
 
     try {
-        const response = await fetch(url, { signal });
+        const response = await fetchForecastWithRetry(url, signal);
 
         if (!response.ok) {
             throw new Error('Ошибка HTTP: ' + response.status);
