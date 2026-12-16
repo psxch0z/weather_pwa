@@ -1,0 +1,274 @@
+:root {
+    color: #202a31;
+    background: #f6f4ee;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+    --muted: #596368;
+    --line: #dedfd6;
+    --navy: #223b46;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: .2em; }
+
+:focus-visible {
+    outline: 3px solid #347684;
+    outline-offset: 3px;
+}
+
+.page {
+    width: min(1120px, calc(100% - 72px));
+    margin-inline: auto;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 84px;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 1.3rem;
+    font-weight: 750;
+    letter-spacing: -.04em;
+}
+
+.brand-mark {
+    width: 35px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 54% 36%, #ffd294 0 16%, transparent 18%),
+        linear-gradient(155deg, transparent 53%, #76949b 54% 61%, transparent 62%),
+        #223b46;
+}
+
+.network-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 13px;
+    border-radius: 99px;
+    color: #285946;
+    background: #e6efe6;
+    font-size: .82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.network-status[hidden] { display: none; }
+.network-status[data-online="false"] { color: #8a422e; background: #f5e5db; }
+
+.network-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+h1 {
+    margin: clamp(32px, 6vw, 78px) 0 clamp(22px, 3.5vw, 42px);
+    font-size: clamp(2.15rem, 6.4vw, 5rem);
+    line-height: 1.03;
+    font-weight: 720;
+    letter-spacing: -.065em;
+    text-wrap: balance;
+}
+
+.weather-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, .53fr);
+    grid-template-areas: "forecast search";
+    gap: 20px;
+}
+
+.forecast, .search-panel {
+    padding: clamp(24px, 3.4vw, 42px);
+    border-radius: 28px;
+}
+
+.forecast {
+    grid-area: forecast;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 410px;
+    color: #fffaf0;
+    background: #253945;
+    background-image:
+        linear-gradient(105deg, rgba(12, 24, 35, .9), rgba(15, 27, 38, .6) 58%, rgba(15, 27, 38, .25)),
+        url("./assets/weather-sky.webp"),
+        radial-gradient(ellipse at 87% 22%, #d89160, #385365 61%, #253945);
+    background-position: center, center, center;
+    background-size: cover;
+}
+
+.forecast h2 {
+    margin: 0;
+    font-size: .86rem;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.forecast-city {
+    margin: 0 0 12px;
+    font-size: clamp(1.3rem, 3vw, 2.15rem);
+    line-height: 1.13;
+    letter-spacing: -.024em;
+    overflow-wrap: anywhere;
+}
+
+.forecast-city:empty { display: none; }
+
+.temperature {
+    margin: 0;
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+    font-weight: 650;
+    line-height: 1;
+}
+
+.temperature[data-value] {
+    font-size: clamp(3rem, 9.5vw, 7rem);
+    font-weight: 570;
+    letter-spacing: -.08em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.forecast-source {
+    align-self: flex-start;
+    margin: 0;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: #182b36;
+    font-size: .78rem;
+}
+
+.forecast a:focus-visible { outline-color: #ffce90; }
+
+.search-panel {
+    grid-area: search;
+    border: 1px solid var(--line);
+    background: #fffdf8;
+}
+
+.search-panel h2 {
+    margin: 0 0 26px;
+    font-size: 1.6rem;
+    line-height: 1.15;
+    letter-spacing: -.045em;
+}
+
+#city-form { display: grid; gap: 10px; }
+
+#city-form label {
+    color: var(--muted);
+    font-size: .86rem;
+    font-weight: 650;
+}
+
+#city {
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    padding: 10px 14px;
+    border: 1px solid #c9cfc5;
+    border-radius: 12px;
+    color: inherit;
+    background: #f6f7f2;
+    font-size: 1rem;
+}
+
+.search-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 52px;
+    margin-top: 2px;
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 12px;
+    color: #fffdf4;
+    background: var(--navy);
+    font-weight: 700;
+    text-align: left;
+}
+
+.search-button:hover { background: #304e59; }
+.search-button span { color: #ffd294; }
+
+.quick-cities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+}
+
+.quick-cities button {
+    min-height: 44px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    color: var(--navy);
+    background: transparent;
+    font-size: .82rem;
+    font-weight: 650;
+}
+
+.quick-cities button:hover { background: #e9eee8; }
+
+.request-status {
+    margin: 18px 0 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f6ecda;
+    color: #533c25;
+    font-size: .86rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.request-status:empty { margin: 0; padding: 0; }
+
+.footer {
+    margin-top: 26px;
+    padding: 17px 0 24px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .82rem;
+}
+
+@media (max-width: 760px) {
+    .page { width: calc(100% - 36px); }
+    .topbar { min-height: 66px; }
+    .weather-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "search" "forecast";
+        gap: 14px;
+    }
+    .forecast, .search-panel { border-radius: 21px; }
+    .search-panel h2 { margin-bottom: 16px; }
+    .forecast { min-height: 280px; background-position: center, 65% center, center; }
+    .temperature[data-value] { font-size: clamp(3.2rem, 12vw, 6rem); }
+}
+
+@media (max-width: 360px) {
+    .page { width: calc(100% - 24px); }
+    .forecast, .search-panel { padding: 19px; }
+}

@@ -1,5 +1,16 @@
 let activeWeatherRequest = null;
 
+function renderForecast(city, temperature) {
+    const reading = document.getElementById('temperature');
+    const hasForecast = Number.isFinite(temperature);
+
+    document.getElementById('weather-city').textContent = hasForecast ? city : '';
+    reading.textContent = hasForecast
+        ? `${temperature.toLocaleString('ru-RU')} °C`
+        : 'Прогноз недоступен';
+    reading.toggleAttribute('data-value', hasForecast);
+}
+
 async function showCachedWeather(signal) {
     const cached = await getWeatherFromCache();
 
@@ -14,8 +25,7 @@ async function showCachedWeather(signal) {
         return false;
     }
 
-    document.getElementById('temperature').textContent =
-        `Температура в городе ${cached.city}: ${cachedTemperature} °C`;
+    renderForecast(cached.city, cachedTemperature);
 
     document.getElementById('status').textContent =
         `Не удалось загрузить свежий прогноз. Показаны данные от ${
@@ -48,8 +58,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
             .catch(error => console.error('Не удалось сохранить погоду:', error));
 
         signal.throwIfAborted();
-        document.getElementById('temperature').textContent =
-            `Температура в городе ${cityName}: ${temperature} °C`;
+        renderForecast(cityName, temperature);
 
         document.getElementById('status').textContent = '';
     } catch (error) {
@@ -63,7 +72,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
         }
 
         if (!showedCache) {
-            document.getElementById('temperature').textContent = '';
+            renderForecast('', null);
             document.getElementById('status').textContent =
                 'Ошибка загрузки, сохранённых данных пока нет.';
         }
@@ -98,11 +107,27 @@ async function findCity(city, signal) {
     };
 }
 
-document.getElementById('city-form').addEventListener('submit', async (event) => {
+const cityForm = document.getElementById('city-form');
+const cityInput = document.getElementById('city');
+
+document.querySelectorAll('[data-city]').forEach(button => {
+    button.addEventListener('click', () => {
+        cityInput.value = button.dataset.city;
+        cityForm.requestSubmit();
+    });
+});
+
+cityForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    const city = document.getElementById('city').value.trim();
+    const city = cityInput.value.trim();
     const status = document.getElementById('status');
+
+    if (!city) {
+        status.textContent = 'Введи название города.';
+        cityInput.focus();
+        return;
+    }
 
     activeWeatherRequest?.abort();
     const controller = new AbortController();
@@ -176,7 +201,8 @@ function updateNetworkStatus() {
     const isOnline = navigator.onLine;
 
     indicator.textContent = isOnline ? 'Онлайн' : 'Офлайн';
-    indicator.style.color = isOnline ? 'green' : 'crimson';
+    indicator.dataset.online = String(isOnline);
+    indicator.hidden = false;
 }
 
 window.addEventListener('online', async () => {
