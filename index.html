@@ -37,8 +37,11 @@
                 <p id="status" class="request-status" role="status"></p>
             </section>
 
-            <section class="forecast" aria-labelledby="forecast-title">
-                <h2 id="forecast-title">Текущий прогноз</h2>
+            <section id="forecast-card" class="forecast" aria-labelledby="forecast-title">
+                <div class="forecast-header">
+                    <h2 id="forecast-title">Текущий прогноз</h2>
+                    <span id="forecast-local-time" class="forecast-local-time" hidden></span>
+                </div>
                 <div class="forecast-reading" aria-live="polite" aria-atomic="true">
                     <p id="weather-city" class="forecast-city"></p>
                     <p id="temperature" class="temperature">Загрузка…</p>
@@ -53,6 +56,7 @@
 
 <script src="/js/storage.js" defer></script>
 <script src="/js/network.js" defer></script>
+<script id="timezone-lookup" src="/js/vendor/tz-lookup.js" async></script>
 <script src="/js/app.js" defer></script>
 </body>
 </html>

@@ -100,6 +100,9 @@ h1 {
 }
 
 .forecast {
+    --forecast-image: none;
+    --sky-glow: #897a91;
+    --sky-base: #385365;
     grid-area: forecast;
     position: relative;
     display: flex;
@@ -111,10 +114,49 @@ h1 {
     background: #253945;
     background-image:
         linear-gradient(105deg, rgba(12, 24, 35, .9), rgba(15, 27, 38, .6) 58%, rgba(15, 27, 38, .25)),
-        url("./assets/weather-sky.webp"),
-        radial-gradient(ellipse at 87% 22%, #d89160, #385365 61%, #253945);
+        var(--forecast-image),
+        radial-gradient(ellipse at 87% 22%, var(--sky-glow), var(--sky-base) 61%, #253945);
     background-position: center, center, center;
     background-size: cover;
+}
+
+.forecast[data-period="morning"] {
+    --forecast-image: url("./assets/weather-morning.webp");
+    --sky-glow: #d6a18f;
+    --sky-base: #526183;
+}
+
+.forecast[data-period="day"] {
+    --forecast-image: url("./assets/weather-day.webp");
+    --sky-glow: #9ac0cf;
+    --sky-base: #38617c;
+}
+
+.forecast[data-period="evening"] {
+    --forecast-image: url("./assets/weather-sky.webp");
+    --sky-glow: #d89160;
+}
+
+.forecast[data-period="night"] {
+    --forecast-image: url("./assets/weather-night.webp");
+    --sky-glow: #7d89a8;
+    --sky-base: #191f42;
+}
+
+.forecast-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.forecast-local-time {
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: #182b36;
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .forecast h2 {

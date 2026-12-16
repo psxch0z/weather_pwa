@@ -1,6 +1,54 @@
 let activeWeatherRequest = null;
+let forecastCoordinates = null;
+let forecastClock = null;
 
-function renderForecast(city, temperature) {
+function updateForecastTime(now = new Date()) {
+    const card = document.getElementById('forecast-card');
+    const localTime = document.getElementById('forecast-local-time');
+
+    if (!forecastClock) {
+        delete card.dataset.period;
+        localTime.hidden = true;
+        return;
+    }
+
+    const parts = forecastClock.formatToParts(now);
+    const hour = Number(parts.find(part => part.type === 'hour').value);
+    localTime.textContent = forecastClock.format(now) + ' · местное время';
+    localTime.hidden = false;
+
+    if (hour < 6 || hour >= 22) {
+        card.dataset.period = 'night';
+    } else if (hour < 12) {
+        card.dataset.period = 'morning';
+    } else if (hour < 18) {
+        card.dataset.period = 'day';
+    } else {
+        card.dataset.period = 'evening';
+    }
+}
+
+function refreshForecastClock() {
+    forecastClock = null;
+
+    if (forecastCoordinates && window.tzlookup) {
+        const { latitude, longitude } = forecastCoordinates;
+        try {
+            forecastClock = new Intl.DateTimeFormat('ru-RU', {
+                timeZone: window.tzlookup(latitude, longitude),
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23'
+            });
+        } catch (error) {
+            console.warn('Не удалось определить местное время:', error);
+        }
+    }
+
+    updateForecastTime();
+}
+
+function renderForecast(city, temperature, latitude, longitude) {
     const reading = document.getElementById('temperature');
     const hasForecast = Number.isFinite(temperature);
 
@@ -9,6 +57,10 @@ function renderForecast(city, temperature) {
         ? `${temperature.toLocaleString('ru-RU')} °C`
         : 'Прогноз недоступен';
     reading.toggleAttribute('data-value', hasForecast);
+    forecastCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+        ? { latitude, longitude }
+        : null;
+    refreshForecastClock();
 }
 
 async function showCachedWeather(signal) {
@@ -25,7 +77,7 @@ async function showCachedWeather(signal) {
         return false;
     }
 
-    renderForecast(cached.city, cachedTemperature);
+    renderForecast(cached.city, cachedTemperature, cached.latitude, cached.longitude);
 
     document.getElementById('status').textContent =
         `Не удалось загрузить свежий прогноз. Показаны данные от ${
@@ -58,7 +110,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
             .catch(error => console.error('Не удалось сохранить погоду:', error));
 
         signal.throwIfAborted();
-        renderForecast(cityName, temperature);
+        renderForecast(cityName, temperature, latitude, longitude);
 
         document.getElementById('status').textContent = '';
     } catch (error) {
@@ -210,6 +262,8 @@ window.addEventListener('online', async () => {
     await initWeather();
 });
 window.addEventListener('offline', updateNetworkStatus);
+document.getElementById('timezone-lookup').addEventListener('load', refreshForecastClock);
 
 updateNetworkStatus();
 initWeather();
+setInterval(updateForecastTime, 60_000);
