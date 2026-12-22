@@ -18,11 +18,12 @@ function getWeatherPhoto() {
     return photoStore.getItem('latestPhoto');
 }
 
-async function saveWeatherToCache(city, data, latitude, longitude, searchText, signal) {
-    const key = `city:${city.toLowerCase()}`;
+async function saveWeatherToCache(city, data, latitude, longitude, searchText, signal, cacheCity = city) {
+    const key = `city:${cacheCity.toLowerCase()}`;
 
     await weatherStore.setItem(key, {
         city,
+        cacheCity,
         data,
         latitude,
         longitude,

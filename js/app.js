@@ -1,6 +1,7 @@
 let activeWeatherRequest = null;
 let forecastCoordinates = null;
 let forecastClock = null;
+let lastGeocodingRequest = -Infinity;
 const locationForecastName = 'Моё местоположение';
 const locationStorageKey = 'meteo:last-coordinates';
 
@@ -101,14 +102,14 @@ async function showCachedWeather(signal, city, coordinates) {
             new Date(cached.savedAt).toLocaleString()
         }.` + (cached.isStale ? ' Прогнозу больше суток.' : '');
 
-    document.getElementById('city').value = cached.city === locationForecastName
+    document.getElementById('city').value = (cached.cacheCity ?? cached.city) === locationForecastName
         ? ''
         : cached.searchText || cached.city || '';
 
     return true;
 }
 
-async function loadWeather(latitude, longitude, cityName, searchText = cityName, signal) {
+async function loadWeather(latitude, longitude, cityName, searchText = cityName, signal, cacheCity = cityName) {
     const url =
         `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latitude}&lon=${longitude}`;
 
@@ -124,7 +125,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
         const temperature =
             data.properties.timeseries[0].data.instant.details.air_temperature;
 
-        await saveWeatherToCache(cityName, data, latitude, longitude, searchText, signal)
+        await saveWeatherToCache(cityName, data, latitude, longitude, searchText, signal, cacheCity)
             .catch(error => console.error('Не удалось сохранить погоду:', error));
 
         signal.throwIfAborted();
@@ -137,7 +138,7 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
         }
 
         const showedCache = await showCachedWeather(
-            signal, cityName === locationForecastName ? locationForecastName : undefined
+            signal, cacheCity === locationForecastName ? locationForecastName : undefined
         );
         if (signal.aborted) {
             return;
@@ -153,12 +154,24 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
     }
 }
 
+async function requestGeocoding(url, signal) {
+    let remaining = 1000 - (performance.now() - lastGeocodingRequest);
+    while (remaining > 0) {
+        await waitBeforeRetry(remaining, signal);
+        remaining = 1000 - (performance.now() - lastGeocodingRequest);
+    }
+
+    signal.throwIfAborted();
+    lastGeocodingRequest = performance.now();
+    return fetch(url, { signal });
+}
+
 async function findCity(city, signal) {
     const encodedCity = encodeURIComponent(city);
     const geoUrl =
         `https://nominatim.openstreetmap.org/search?q=${encodedCity}&format=json&limit=1&accept-language=ru`;
 
-    const response = await fetch(geoUrl, { signal });
+    const response = await requestGeocoding(geoUrl, signal);
 
     if (!response.ok) {
         throw new Error('Ошибка поиска города');
@@ -177,6 +190,49 @@ async function findCity(city, signal) {
         longitude: parseFloat(lon),
         name: display_name.split(',')[0]
     };
+}
+
+async function findCityByCoordinates(latitude, longitude, signal) {
+    const saved = getSavedCoordinates();
+    const roundedLatitude = latitude.toFixed(3);
+    const roundedLongitude = longitude.toFixed(3);
+    if (saved?.city && saved.latitude.toFixed(3) === roundedLatitude &&
+        saved.longitude.toFixed(3) === roundedLongitude) {
+        return saved.city;
+    }
+
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.search = new URLSearchParams({
+        lat: roundedLatitude,
+        lon: roundedLongitude,
+        zoom: '10',
+        layer: 'address',
+        format: 'jsonv2',
+        addressdetails: '1',
+        'accept-language': 'ru'
+    });
+
+    try {
+        const lookupSignal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.any([signal, AbortSignal.timeout(4500)])
+            : signal;
+        const response = await requestGeocoding(url, lookupSignal);
+        if (!response.ok) {
+            return null;
+        }
+
+        const result = await response.json();
+        const address = result.address ?? {};
+        const settlementTypes = ['city', 'town', 'village', 'municipality', 'hamlet'];
+        const candidates = [
+            settlementTypes.includes(result.addresstype) ? result.name : null,
+            ...settlementTypes.map(type => address[type])
+        ];
+        return candidates.find(name => typeof name === 'string' && name.trim())?.trim() ?? null;
+    } catch (error) {
+        signal.throwIfAborted();
+        return null;
+    }
 }
 
 const cityForm = document.getElementById('city-form');
@@ -250,9 +306,10 @@ async function initWeather() {
         }
 
         if (cached && Number.isFinite(cached.latitude) && Number.isFinite(cached.longitude)) {
-            const searchText = cached.city === locationForecastName ? '' : cached.searchText || cached.city;
+            const cacheCity = cached.cacheCity ?? cached.city;
+            const searchText = cacheCity === locationForecastName ? '' : cached.searchText || cached.city;
             document.getElementById('city').value = searchText;
-            await loadWeather(cached.latitude, cached.longitude, cached.city, searchText, signal);
+            await loadWeather(cached.latitude, cached.longitude, cached.city, searchText, signal, cacheCity);
         } else {
             await loadWeather(55.7558, 37.6173, 'Москва', 'Москва', signal);
         }
@@ -321,15 +378,19 @@ async function loadCurrentLocation() {
 
         const latitude = Number(coords.latitude.toFixed(4));
         const longitude = Number(coords.longitude.toFixed(4));
+        note.hidden = false;
+        status.textContent = 'Определяем город по координатам…';
+        const cityName = await findCityByCoordinates(latitude, longitude, signal);
+        signal.throwIfAborted();
+
         try {
-            localStorage.setItem(locationStorageKey, JSON.stringify({ latitude, longitude }));
+            localStorage.setItem(locationStorageKey, JSON.stringify({ latitude, longitude, city: cityName }));
         } catch (error) {
             console.warn('Не удалось сохранить координаты:', error);
         }
-        note.hidden = false;
         cityInput.value = '';
         status.textContent = 'Загружаем погоду по координатам…';
-        await loadWeather(latitude, longitude, locationForecastName, '', signal);
+        await loadWeather(latitude, longitude, cityName ?? locationForecastName, '', signal, locationForecastName);
     } catch (error) {
         if (signal.aborted || document.hidden) {
             return;
