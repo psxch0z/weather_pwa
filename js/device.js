@@ -49,6 +49,7 @@ function setupWeatherCamera() {
             capture.hidden = false;
             close.hidden = false;
             open.hidden = true;
+            capture.focus();
             status.textContent = 'Камера открыта. Нажми «Захватить», чтобы сделать снимок.';
         } catch (error) {
             stopCamera();
@@ -62,6 +63,7 @@ function setupWeatherCamera() {
 
     close.addEventListener('click', () => {
         stopCamera();
+        open.focus();
         status.textContent = 'Камера закрыта.';
     });
 
@@ -76,6 +78,7 @@ function setupWeatherCamera() {
             showPhoto();
             save.hidden = false;
             stopCamera();
+            save.focus();
         } catch (error) {
             status.textContent = 'Не удалось сжать снимок. Попробуй сделать фото ещё раз.';
             console.error(error);
@@ -199,6 +202,7 @@ function setupShakeGame() {
             window.addEventListener('devicemotion', onMotion);
             start.hidden = true;
             stop.hidden = false;
+            stop.focus();
             status.textContent = 'Игра запущена. Встряхни телефон.';
         } catch (error) {
             status.textContent = 'Не удалось включить датчики движения.';
@@ -212,6 +216,7 @@ function setupShakeGame() {
         window.removeEventListener('devicemotion', onMotion);
         start.hidden = false;
         stop.hidden = true;
+        start.focus();
         status.textContent = 'Игра остановлена.';
     });
 }

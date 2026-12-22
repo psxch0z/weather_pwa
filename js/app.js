@@ -351,13 +351,29 @@ async function loadCurrentLocation() {
 
 document.getElementById('locate-weather').addEventListener('click', loadCurrentLocation);
 
+const aboutButton = document.getElementById('open-about');
+const aboutDialog = document.getElementById('about-dialog');
+const aboutCloseButton = aboutDialog.querySelector('button');
+
+aboutButton.addEventListener('click', () => aboutDialog.showModal());
+aboutDialog.addEventListener('close', () => aboutButton.focus());
+aboutDialog.addEventListener('keydown', event => {
+    // Close is the only control inside this dialog.
+    if (event.key === 'Tab') {
+        event.preventDefault();
+        aboutCloseButton.focus();
+    }
+});
+
 function updateNetworkStatus() {
     const indicator = document.getElementById('network-status');
     const isOnline = navigator.onLine;
 
-    indicator.textContent = isOnline ? 'Онлайн' : 'Офлайн';
+    const text = isOnline ? 'Онлайн' : 'Офлайн';
+    if (indicator.textContent !== text) {
+        indicator.textContent = text;
+    }
     indicator.dataset.online = String(isOnline);
-    indicator.hidden = false;
 }
 
 window.addEventListener('online', async () => {

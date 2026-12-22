@@ -24,7 +24,7 @@
 <div class="page">
     <header class="topbar">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Метео</div>
-        <p id="network-status" class="network-status" role="status" hidden></p>
+        <p id="network-status" class="network-status" role="status" aria-live="polite" aria-atomic="true">Проверяем сеть…</p>
     </header>
 
     <main>
@@ -33,7 +33,7 @@
             <section class="search-panel" aria-labelledby="search-title">
                 <h2 id="search-title">Найти город</h2>
                 <form id="city-form">
-                    <label for="city">Название города</label>
+                    <label for="city">Город</label>
                     <input id="city" name="city" type="search" value="Москва"
                            placeholder="Например, Омск" autocomplete="off" enterkeyhint="search" required>
                     <button class="search-button" type="submit">
@@ -46,7 +46,7 @@
                     <button type="button" data-city="Омск">Омск</button>
                     <button type="button" data-city="Лондон">Лондон</button>
                 </div>
-                <button id="locate-weather" class="device-button location-button" type="button">Моё местоположение</button>
+                <button id="locate-weather" class="device-button location-button" type="button">Определить моё местоположение</button>
                 <p id="location-note" class="device-note" hidden>Фоновое обновление недоступно. Координаты запрашиваются на открытом экране по нажатию кнопки.</p>
                 <p id="status" class="request-status" role="status"></p>
             </section>
@@ -91,8 +91,19 @@
         </div>
     </main>
 
-    <footer class="footer">Поиск городов · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></footer>
+    <footer class="footer">
+        <span>Поиск городов · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></span>
+        <button id="open-about" class="device-button" type="button" aria-haspopup="dialog">О приложении</button>
+    </footer>
 </div>
+
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">О приложении «Погода»</h2>
+    <p>В «Метео» можно посмотреть прогноз на основе данных MET Norway. Последний загруженный прогноз доступен на этом устройстве при сбое сети.</p>
+    <form method="dialog">
+        <button class="device-button" type="submit" autofocus>Закрыть</button>
+    </form>
+</dialog>
 
 <script src="/js/storage.js" defer></script>
 <script src="/js/network.js" defer></script>
