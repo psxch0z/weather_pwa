@@ -86,21 +86,22 @@ async function showCachedWeather(signal, city, coordinates) {
     if (signal.aborted || !cached) {
         return false;
     }
-    if (coordinates && (cached.latitude !== coordinates.latitude || cached.longitude !== coordinates.longitude)) {
-        return false;
-    }
-
     const cachedTemperature =
         cached.data?.properties?.timeseries?.[0]?.data?.instant?.details?.air_temperature;
 
-    if (cachedTemperature == null) {
+    if (!Number.isFinite(cachedTemperature)) {
         return false;
     }
 
     renderForecast(cached.city, cachedTemperature, cached.latitude, cached.longitude);
 
+    const savedLocationDiffers = coordinates &&
+        (cached.latitude !== coordinates.latitude || cached.longitude !== coordinates.longitude);
+    const cacheMessage = savedLocationDiffers
+        ? 'Показан последний сохранённый прогноз по местоположению от'
+        : 'Показаны данные от';
     document.getElementById('status').textContent =
-        `Не удалось загрузить свежий прогноз. Показаны данные от ${
+        `Не удалось загрузить свежий прогноз. ${cacheMessage} ${
             new Date(cached.savedAt).toLocaleString()
         }.` + (cached.isStale ? ' Прогнозу больше суток.' : '');
 
@@ -126,6 +127,9 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
         signal.throwIfAborted();
         const temperature =
             data.properties.timeseries[0].data.instant.details.air_temperature;
+        if (!Number.isFinite(temperature)) {
+            throw new Error('В прогнозе нет корректной температуры.');
+        }
 
         await saveWeatherToCache(cityName, data, latitude, longitude, searchText, signal, cacheCity)
             .catch(error => console.error('Не удалось сохранить погоду:', error));
@@ -139,9 +143,9 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
             return;
         }
 
-        const showedCache = await showCachedWeather(
-            signal, cacheCity === locationForecastName ? locationForecastName : undefined
-        );
+        const showedCache = cacheCity === locationForecastName
+            ? await showCachedWeather(signal, locationForecastName, { latitude, longitude })
+            : await showCachedWeather(signal);
         if (signal.aborted) {
             return;
         }
@@ -392,11 +396,9 @@ async function loadCurrentLocation() {
     try {
         if (!navigator.onLine) {
             const coordinates = getSavedCoordinates();
-            if (coordinates) {
-                const showedCache = await showCachedWeather(signal, locationForecastName, coordinates);
-                if (signal.aborted || showedCache) {
-                    return;
-                }
+            const showedCache = await showCachedWeather(signal, locationForecastName, coordinates);
+            if (signal.aborted || showedCache) {
+                return;
             }
             status.textContent = 'Без сети прогноз по местоположению доступен после первой успешной загрузки.';
             return;

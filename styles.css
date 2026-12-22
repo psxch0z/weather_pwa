@@ -327,7 +327,8 @@ h1 {
 }
 
 .device-button:hover { background: #e9eee8; }
-.device-button:disabled { cursor: wait; opacity: .65; }
+.device-button:disabled,
+.device-button[aria-disabled="true"] { cursor: wait; opacity: .65; }
 .location-button { width: 100%; margin-top: 16px; }
 
 .device-note {

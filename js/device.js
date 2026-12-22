@@ -8,6 +8,7 @@ function setupWeatherCamera() {
     const status = document.getElementById('camera-status');
     let stream = null;
     let photo = null;
+    let savingPhoto = false;
 
     function stopCamera() {
         stream?.getTracks().forEach(track => track.stop());
@@ -86,8 +87,13 @@ function setupWeatherCamera() {
     });
 
     save.addEventListener('click', async () => {
+        if (savingPhoto || !photo) {
+            return;
+        }
+
         const selectedPhoto = photo;
-        save.disabled = true;
+        savingPhoto = true;
+        save.setAttribute('aria-disabled', 'true');
         try {
             await saveWeatherPhoto(selectedPhoto);
             if (photo === selectedPhoto) {
@@ -97,7 +103,8 @@ function setupWeatherCamera() {
             status.textContent = 'Не удалось сохранить фото.';
             console.error(error);
         } finally {
-            save.disabled = false;
+            savingPhoto = false;
+            save.removeAttribute('aria-disabled');
         }
     });
 
@@ -155,7 +162,7 @@ function setupShakeGame() {
     let lastCity = '';
 
     function onMotion(event) {
-        if (document.hidden || performance.now() - lastShake < 1500) {
+        if (document.hidden || aboutDialog.open || performance.now() - lastShake < 1500) {
             return;
         }
         const hasLinearAcceleration = [event.acceleration?.x, event.acceleration?.y, event.acceleration?.z]
