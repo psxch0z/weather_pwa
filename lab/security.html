@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Практика 7 — безопасность «Метео»</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/lab/security.js" defer></script>
+</head>
+<body>
+<main class="page">
+    <h1>Проверка безопасности</h1>
+    <p><a href="/">Открыть прогноз</a></p>
+
+    <section class="device-panel" aria-labelledby="audit-title">
+        <h2 id="audit-title">Аудит хранилищ</h2>
+        <ul>
+            <li>Local Storage: <code>meteo:last-coordinates</code> — последние координаты устройства.</li>
+            <li>IndexedDB → <code>weather-pwa</code>: <code>weather_cache</code> — прогнозы и последняя выбранная точка. В <code>weather_photos</code> хранится сохранённый снимок.</li>
+            <li>Приложение не сохраняет пароли и токены. Координаты и фото могут быть личными данными.</li>
+            <li>В текущей сборке нет регистрации Service Worker и заполнения Cache Storage. В чистом профиле эти разделы пусты.</li>
+        </ul>
+    </section>
+
+    <div class="device-layout">
+        <section class="device-panel" aria-labelledby="csp-title">
+            <h2 id="csp-title">Content Security Policy</h2>
+            <button type="button" class="device-button" id="check-csp">Проверить CSP</button>
+            <p id="csp-result" class="request-status" role="status"></p>
+        </section>
+        <section class="device-panel" aria-labelledby="crypto-title">
+            <h2 id="crypto-title">Web Crypto и IndexedDB</h2>
+            <button type="button" class="device-button" id="check-crypto">Зашифровать пример прогноза</button>
+            <p id="crypto-result" class="request-status" role="status"></p>
+        </section>
+        <section class="device-panel" aria-labelledby="cookie-title">
+            <h2 id="cookie-title">Учебная HttpOnly cookie</h2>
+            <button type="button" class="device-button" id="check-cookie">Проверить видимость cookie</button>
+            <p id="cookie-result" class="request-status" role="status"></p>
+        </section>
+    </div>
+</main>
+</body>
+</html>

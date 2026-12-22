@@ -2,11 +2,23 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self';
+        connect-src 'self' https://api.met.no https://nominatim.openstreetmap.org;
+        img-src 'self' data:;
+        media-src 'self' blob:;
+        worker-src 'self';
+        manifest-src 'self';
+        object-src 'none';
+        base-uri 'none';
+        form-action 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f4ee">
     <title>Метео — погода по городу</title>
     <link rel="stylesheet" href="./styles.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    <script defer src="/js/vendor/localforage.min.js"></script>
 </head>
 <body>
 <div class="page">
