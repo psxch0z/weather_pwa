@@ -10,13 +10,14 @@ const allowedFiles = new Set([
     'index.html', 'styles.css', 'lab/security.html', 'lab/security.js',
     'js/app.js', 'js/device.js', 'js/network.js', 'js/storage.js',
     'js/vendor/localforage.min.js', 'js/vendor/tz-lookup.js',
-    'assets/meteo-icon-180.png', 'assets/weather-sky.webp', 'assets/weather-day.webp',
+    'assets/cities-nearby.json', 'assets/meteo-icon-180.png', 'assets/weather-sky.webp', 'assets/weather-day.webp',
     'assets/weather-morning.webp', 'assets/weather-night.webp'
 ]);
 const mimeTypes = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
     '.webp': 'image/webp',
     '.png': 'image/png'
 };

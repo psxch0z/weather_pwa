@@ -50,7 +50,6 @@
                     <button type="button" data-city="Лондон">Лондон</button>
                 </div>
                 <button id="locate-weather" class="device-button location-button" type="button">Определить моё местоположение</button>
-                <p id="location-note" class="device-note" hidden>Фоновое обновление недоступно. Координаты запрашиваются на открытом экране по нажатию кнопки.</p>
                 <p id="status" class="request-status" role="status"></p>
             </section>
 
@@ -95,7 +94,7 @@
     </main>
 
     <footer class="footer">
-        <span>Поиск городов · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></span>
+        <span>Поиск городов · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</span>
         <button id="open-about" class="device-button" type="button" aria-haspopup="dialog">О приложении</button>
     </footer>
 </div>
@@ -103,6 +102,7 @@
 <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
     <h2 id="about-title">О приложении «Погода»</h2>
     <p>В «Метео» можно посмотреть прогноз на основе данных MET Norway. Последний загруженный прогноз доступен на этом устройстве при сбое сети.</p>
+    <p>Координаты определяются по нажатию кнопки на открытом экране.</p>
     <form method="dialog">
         <button class="device-button" type="submit" autofocus>Закрыть</button>
     </form>
@@ -111,7 +111,7 @@
 <script src="./js/storage.js" defer></script>
 <script src="./js/network.js" defer></script>
 <script id="timezone-lookup" src="./js/vendor/tz-lookup.js" async></script>
-<script src="./js/app.js" defer></script>
+<script src="./js/app.js?v=geo-city-2" defer></script>
 <script src="./js/device.js" defer></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ let forecastCoordinates = null;
 let forecastClock = null;
 let lastGeocodingRequest = -Infinity;
 const locationForecastName = 'Моё местоположение';
+const coordinateForecastTitle = 'Прогноз по координатам';
 const locationStorageKey = 'meteo:last-coordinates';
 
 function startWeatherRequest() {
@@ -67,7 +68,8 @@ function renderForecast(city, temperature, latitude, longitude) {
     const reading = document.getElementById('temperature');
     const hasForecast = Number.isFinite(temperature);
 
-    document.getElementById('weather-city').textContent = hasForecast ? city : '';
+    const title = city === locationForecastName ? coordinateForecastTitle : city;
+    document.getElementById('weather-city').textContent = hasForecast ? title : '';
     reading.textContent = hasForecast
         ? `${temperature.toLocaleString('ru-RU')} °C`
         : 'Прогноз недоступен';
@@ -205,7 +207,7 @@ async function findCityByCoordinates(latitude, longitude, signal) {
     url.search = new URLSearchParams({
         lat: roundedLatitude,
         lon: roundedLongitude,
-        zoom: '10',
+        zoom: '13',
         layer: 'address',
         format: 'jsonv2',
         addressdetails: '1',
@@ -214,7 +216,7 @@ async function findCityByCoordinates(latitude, longitude, signal) {
 
     try {
         const lookupSignal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
-            ? AbortSignal.any([signal, AbortSignal.timeout(4500)])
+            ? AbortSignal.any([signal, AbortSignal.timeout(2500)])
             : signal;
         const response = await requestGeocoding(url, lookupSignal);
         if (!response.ok) {
@@ -223,12 +225,45 @@ async function findCityByCoordinates(latitude, longitude, signal) {
 
         const result = await response.json();
         const address = result.address ?? {};
-        const settlementTypes = ['city', 'town', 'village', 'municipality', 'hamlet'];
+        const settlementTypes = ['city', 'town', 'village', 'hamlet', 'municipality'];
         const candidates = [
-            settlementTypes.includes(result.addresstype) ? result.name : null,
-            ...settlementTypes.map(type => address[type])
+            ...settlementTypes.map(type => address[type]),
+            settlementTypes.includes(result.addresstype) ? result.name : null
         ];
         return candidates.find(name => typeof name === 'string' && name.trim())?.trim() ?? null;
+    } catch (error) {
+        signal.throwIfAborted();
+        return null;
+    }
+}
+
+async function findNearbyCity(latitude, longitude, signal) {
+    try {
+        const response = await fetch('./assets/cities-nearby.json', { signal });
+        if (!response.ok) {
+            return null;
+        }
+
+        const cities = await response.json();
+        const radians = Math.PI / 180;
+        let closestName = null;
+        let closestDistance = 22;
+
+        for (const [cityLatitude, cityLongitude, name] of cities) {
+            if (Math.abs(cityLatitude - latitude) > 0.2) {
+                continue;
+            }
+            const latDelta = (cityLatitude - latitude) * radians;
+            const lonDelta = (cityLongitude - longitude) * radians;
+            const arc = Math.sin(latDelta / 2) ** 2 +
+                Math.cos(latitude * radians) * Math.cos(cityLatitude * radians) * Math.sin(lonDelta / 2) ** 2;
+            const distance = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, arc)));
+            if (distance < closestDistance) {
+                closestName = name;
+                closestDistance = distance;
+            }
+        }
+        return closestName;
     } catch (error) {
         signal.throwIfAborted();
         return null;
@@ -332,7 +367,6 @@ function getSavedCoordinates() {
 
 async function loadCurrentLocation() {
     const status = document.getElementById('status');
-    const note = document.getElementById('location-note');
     if (!window.isSecureContext || !navigator.geolocation) {
         status.textContent = 'Для геолокации открой сайт через HTTPS или localhost в браузере с поддержкой геолокации.';
         return;
@@ -359,7 +393,6 @@ async function loadCurrentLocation() {
         if (!navigator.onLine) {
             const coordinates = getSavedCoordinates();
             if (coordinates) {
-                note.hidden = false;
                 const showedCache = await showCachedWeather(signal, locationForecastName, coordinates);
                 if (signal.aborted || showedCache) {
                     return;
@@ -378,9 +411,10 @@ async function loadCurrentLocation() {
 
         const latitude = Number(coords.latitude.toFixed(4));
         const longitude = Number(coords.longitude.toFixed(4));
-        note.hidden = false;
         status.textContent = 'Определяем город по координатам…';
         const cityName = await findCityByCoordinates(latitude, longitude, signal);
+        signal.throwIfAborted();
+        const nearbyCity = cityName ? null : await findNearbyCity(latitude, longitude, signal);
         signal.throwIfAborted();
 
         try {
@@ -390,16 +424,15 @@ async function loadCurrentLocation() {
         }
         cityInput.value = '';
         status.textContent = 'Загружаем погоду по координатам…';
-        await loadWeather(latitude, longitude, cityName ?? locationForecastName, '', signal, locationForecastName);
+        const title = cityName ?? (nearbyCity ? `Рядом: ${nearbyCity}` : coordinateForecastTitle);
+        await loadWeather(latitude, longitude, title, '', signal, locationForecastName);
     } catch (error) {
         if (signal.aborted || document.hidden) {
             return;
         }
         if (error.code === 1) {
             status.textContent = 'Доступ к геолокации отклонён. Разреши его в настройках сайта или введи город.';
-        } else if (getSavedCoordinates() && await showCachedWeather(signal, locationForecastName)) {
-            note.hidden = false;
-        } else if (!signal.aborted) {
+        } else if (!(getSavedCoordinates() && await showCachedWeather(signal, locationForecastName)) && !signal.aborted) {
             status.textContent = error.code === 3
                 ? 'Не удалось определить координаты вовремя. Попробуй ещё раз.'
                 : 'Местоположение недоступно. Попробуй ещё раз или введи город.';

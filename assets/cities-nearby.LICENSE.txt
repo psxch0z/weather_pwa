@@ -1,0 +1,7 @@
+Source: GeoNames Gazetteer, https://www.geonames.org/
+Download: https://download.geonames.org/export/dump/cities15000.zip
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+cities-nearby.json is a filtered and reduced extract. Coordinates are
+rounded to 0.001 degrees, and Russian alternate names are selected when available.
