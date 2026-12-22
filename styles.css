@@ -48,10 +48,7 @@ a { color: inherit; text-underline-offset: .2em; }
     width: 35px;
     aspect-ratio: 1;
     border-radius: 12px;
-    background:
-        radial-gradient(circle at 54% 36%, #ffd294 0 16%, transparent 18%),
-        linear-gradient(155deg, transparent 53%, #76949b 54% 61%, transparent 62%),
-        #223b46;
+    background: #223b46 url("./assets/meteo-icon-180.png") center / cover no-repeat;
 }
 
 .network-status {
