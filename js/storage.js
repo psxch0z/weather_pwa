@@ -4,6 +4,20 @@ const weatherStore = localforage.createInstance({
     driver: localforage.INDEXEDDB
 });
 
+const photoStore = localforage.createInstance({
+    name: 'weather-pwa',
+    storeName: 'weather_photos',
+    driver: localforage.INDEXEDDB
+});
+
+function saveWeatherPhoto(photo) {
+    return photoStore.setItem('latestPhoto', photo);
+}
+
+function getWeatherPhoto() {
+    return photoStore.getItem('latestPhoto');
+}
+
 async function saveWeatherToCache(city, data, latitude, longitude, searchText, signal) {
     const key = `city:${city.toLowerCase()}`;
 

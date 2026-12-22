@@ -1,6 +1,20 @@
 let activeWeatherRequest = null;
 let forecastCoordinates = null;
 let forecastClock = null;
+const locationForecastName = 'Моё местоположение';
+const locationStorageKey = 'meteo:last-coordinates';
+
+function startWeatherRequest() {
+    activeWeatherRequest?.abort();
+    activeWeatherRequest = new AbortController();
+    return activeWeatherRequest;
+}
+
+function finishWeatherRequest(controller) {
+    if (activeWeatherRequest === controller) {
+        activeWeatherRequest = null;
+    }
+}
 
 function updateForecastTime(now = new Date()) {
     const card = document.getElementById('forecast-card');
@@ -63,10 +77,13 @@ function renderForecast(city, temperature, latitude, longitude) {
     refreshForecastClock();
 }
 
-async function showCachedWeather(signal) {
-    const cached = await getWeatherFromCache();
+async function showCachedWeather(signal, city, coordinates) {
+    const cached = await getWeatherFromCache(city);
 
     if (signal.aborted || !cached) {
+        return false;
+    }
+    if (coordinates && (cached.latitude !== coordinates.latitude || cached.longitude !== coordinates.longitude)) {
         return false;
     }
 
@@ -84,8 +101,9 @@ async function showCachedWeather(signal) {
             new Date(cached.savedAt).toLocaleString()
         }.` + (cached.isStale ? ' Прогнозу больше суток.' : '');
 
-    document.getElementById('city').value =
-        cached.searchText || cached.city || '';
+    document.getElementById('city').value = cached.city === locationForecastName
+        ? ''
+        : cached.searchText || cached.city || '';
 
     return true;
 }
@@ -118,7 +136,9 @@ async function loadWeather(latitude, longitude, cityName, searchText = cityName,
             return;
         }
 
-        const showedCache = await showCachedWeather(signal);
+        const showedCache = await showCachedWeather(
+            signal, cityName === locationForecastName ? locationForecastName : undefined
+        );
         if (signal.aborted) {
             return;
         }
@@ -181,9 +201,7 @@ cityForm.addEventListener('submit', async (event) => {
         return;
     }
 
-    activeWeatherRequest?.abort();
-    const controller = new AbortController();
-    activeWeatherRequest = controller;
+    const controller = startWeatherRequest();
     const { signal } = controller;
 
     status.textContent = 'Ищем город...';
@@ -213,9 +231,7 @@ cityForm.addEventListener('submit', async (event) => {
 
         console.error(error);
     } finally {
-        if (activeWeatherRequest === controller) {
-            activeWeatherRequest = null;
-        }
+        finishWeatherRequest(controller);
     }
 });
 
@@ -224,8 +240,7 @@ async function initWeather() {
         return;
     }
 
-    const controller = new AbortController();
-    activeWeatherRequest = controller;
+    const controller = startWeatherRequest();
     const { signal } = controller;
 
     try {
@@ -235,18 +250,106 @@ async function initWeather() {
         }
 
         if (cached && Number.isFinite(cached.latitude) && Number.isFinite(cached.longitude)) {
-            const searchText = cached.searchText || cached.city;
+            const searchText = cached.city === locationForecastName ? '' : cached.searchText || cached.city;
             document.getElementById('city').value = searchText;
             await loadWeather(cached.latitude, cached.longitude, cached.city, searchText, signal);
         } else {
             await loadWeather(55.7558, 37.6173, 'Москва', 'Москва', signal);
         }
     } finally {
-        if (activeWeatherRequest === controller) {
-            activeWeatherRequest = null;
-        }
+        finishWeatherRequest(controller);
     }
 }
+
+function getSavedCoordinates() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(locationStorageKey));
+        if (saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
+            return saved;
+        }
+    } catch (error) {
+        console.warn('Не удалось прочитать координаты:', error);
+    }
+    return null;
+}
+
+async function loadCurrentLocation() {
+    const status = document.getElementById('status');
+    const note = document.getElementById('location-note');
+    if (!window.isSecureContext || !navigator.geolocation) {
+        status.textContent = 'Для геолокации открой сайт через HTTPS или localhost в браузере с поддержкой геолокации.';
+        return;
+    }
+    if (document.hidden) {
+        return;
+    }
+
+    const controller = startWeatherRequest();
+    const { signal } = controller;
+    status.textContent = 'Определяем местоположение…';
+
+    function cancelWhenHidden() {
+        if (document.hidden && activeWeatherRequest === controller) {
+            controller.abort();
+            finishWeatherRequest(controller);
+            status.textContent = 'Запрос местоположения остановлен при сворачивании страницы.';
+        }
+    }
+
+    document.addEventListener('visibilitychange', cancelWhenHidden);
+
+    try {
+        if (!navigator.onLine) {
+            const coordinates = getSavedCoordinates();
+            if (coordinates) {
+                note.hidden = false;
+                const showedCache = await showCachedWeather(signal, locationForecastName, coordinates);
+                if (signal.aborted || showedCache) {
+                    return;
+                }
+            }
+            status.textContent = 'Без сети прогноз по местоположению доступен после первой успешной загрузки.';
+            return;
+        }
+
+        const { coords } = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000 });
+        });
+        if (signal.aborted || document.hidden) {
+            return;
+        }
+
+        const latitude = Number(coords.latitude.toFixed(4));
+        const longitude = Number(coords.longitude.toFixed(4));
+        try {
+            localStorage.setItem(locationStorageKey, JSON.stringify({ latitude, longitude }));
+        } catch (error) {
+            console.warn('Не удалось сохранить координаты:', error);
+        }
+        note.hidden = false;
+        cityInput.value = '';
+        status.textContent = 'Загружаем погоду по координатам…';
+        await loadWeather(latitude, longitude, locationForecastName, '', signal);
+    } catch (error) {
+        if (signal.aborted || document.hidden) {
+            return;
+        }
+        if (error.code === 1) {
+            status.textContent = 'Доступ к геолокации отклонён. Разреши его в настройках сайта или введи город.';
+        } else if (getSavedCoordinates() && await showCachedWeather(signal, locationForecastName)) {
+            note.hidden = false;
+        } else if (!signal.aborted) {
+            status.textContent = error.code === 3
+                ? 'Не удалось определить координаты вовремя. Попробуй ещё раз.'
+                : 'Местоположение недоступно. Попробуй ещё раз или введи город.';
+        }
+    } finally {
+        document.removeEventListener('visibilitychange', cancelWhenHidden);
+        finishWeatherRequest(controller);
+    }
+}
+
+document.getElementById('locate-weather').addEventListener('click', loadCurrentLocation);
 
 function updateNetworkStatus() {
     const indicator = document.getElementById('network-status');

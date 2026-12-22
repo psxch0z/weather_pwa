@@ -34,6 +34,8 @@
                     <button type="button" data-city="Омск">Омск</button>
                     <button type="button" data-city="Лондон">Лондон</button>
                 </div>
+                <button id="locate-weather" class="device-button location-button" type="button">Моё местоположение</button>
+                <p id="location-note" class="device-note" hidden>Фоновое обновление недоступно. Координаты запрашиваются на открытом экране по нажатию кнопки.</p>
                 <p id="status" class="request-status" role="status"></p>
             </section>
 
@@ -49,6 +51,32 @@
                 <p class="forecast-source">Данные <a href="https://www.met.no/en">MET Norway</a></p>
             </section>
         </div>
+
+        <div class="device-layout">
+            <section class="device-panel" aria-labelledby="camera-title">
+                <h2 id="camera-title">Фото с камеры</h2>
+                <div class="device-actions">
+                    <button id="open-camera" class="device-button" type="button">Сделать фото</button>
+                    <button id="capture-photo" class="device-button" type="button" hidden>Захватить</button>
+                    <button id="close-camera" class="device-button" type="button" hidden>Закрыть камеру</button>
+                    <button id="save-photo" class="device-button" type="button" hidden>Сохранить фото</button>
+                </div>
+                <video id="camera-preview" class="photo-preview" autoplay muted playsinline aria-label="Изображение с камеры" hidden></video>
+                <img id="weather-photo" class="photo-preview" alt="Снимок с камеры" hidden>
+                <p id="camera-status" class="request-status" role="status"></p>
+            </section>
+
+            <section class="device-panel" aria-labelledby="motion-title">
+                <h2 id="motion-title">Игра «Встряхни»</h2>
+                <p class="device-note">Встряхни телефон, чтобы открыть прогноз для другого города.</p>
+                <div class="device-actions">
+                    <button id="start-motion" class="device-button" type="button">Начать игру</button>
+                    <button id="stop-motion" class="device-button" type="button" hidden>Остановить игру</button>
+                </div>
+                <p class="shake-count" role="status">Встряхиваний: <strong id="shake-count">0</strong></p>
+                <p id="motion-status" class="request-status" role="status"></p>
+            </section>
+        </div>
     </main>
 
     <footer class="footer">Поиск городов · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></footer>
@@ -58,5 +86,6 @@
 <script src="/js/network.js" defer></script>
 <script id="timezone-lookup" src="/js/vendor/tz-lookup.js" async></script>
 <script src="/js/app.js" defer></script>
+<script src="/js/device.js" defer></script>
 </body>
 </html>
