@@ -16,7 +16,8 @@
         <h2 id="audit-title">Аудит хранилищ</h2>
         <ul>
             <li>Local Storage: <code>meteo:last-coordinates</code> — последние координаты устройства.</li>
-            <li>IndexedDB → <code>weather-pwa</code>: <code>weather_cache</code> — прогнозы и последняя выбранная точка. В <code>weather_photos</code> хранится сохранённый снимок.</li>
+            <li>IndexedDB → <code>weather-pwa</code> → <code>weather_cache</code>: новые прогнозы хранятся зашифрованными. Имена ключей записей и ссылка на последнюю запись остаются читаемыми. В <code>weather_photos</code> хранится сохранённый снимок.</li>
+            <li>Ключ приложения: IndexedDB → <code>meteo-crypto</code> → <code>keys</code> → <code>forecast-key</code>.</li>
             <li>Приложение не сохраняет пароли и токены. Координаты и фото могут быть личными данными.</li>
             <li>В текущей сборке нет регистрации Service Worker и заполнения Cache Storage. В чистом профиле эти разделы пусты.</li>
         </ul>

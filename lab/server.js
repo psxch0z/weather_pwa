@@ -8,7 +8,7 @@ const reportOnly = process.argv.includes('--report-only');
 const cspTag = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/;
 const allowedFiles = new Set([
     'index.html', 'styles.css', 'lab/security.html', 'lab/security.js',
-    'js/app.js', 'js/device.js', 'js/network.js', 'js/storage.js',
+    'js/app.js', 'js/device.js', 'js/network.js', 'js/storage.js', 'js/weather-crypto.js',
     'js/vendor/localforage.min.js', 'js/vendor/tz-lookup.js',
     'assets/cities-nearby.json', 'assets/meteo-icon-180.png', 'assets/weather-sky.webp', 'assets/weather-day.webp',
     'assets/weather-morning.webp', 'assets/weather-night.webp'
@@ -23,13 +23,6 @@ const mimeTypes = {
 };
 
 async function start() {
-    const index = await readFile(path.join(root, 'index.html'), 'utf8');
-    const match = cspTag.exec(index);
-    if (!match) {
-        throw new Error('В index.html не найдена политика Content Security Policy.');
-    }
-    const policy = match[1].trim().replace(/\s+/g, ' ');
-
     http.createServer(async (req, res) => {
         try {
             const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -61,18 +54,28 @@ async function start() {
                 res.writeHead(404).end('Not found');
                 return;
             }
-            if (path.extname(file) === '.html') {
+            const extension = path.extname(file);
+            let body = await readFile(path.join(root, file));
+            if (extension === '.html') {
+                const index = file === 'index.html'
+                    ? body.toString('utf8')
+                    : await readFile(path.join(root, 'index.html'), 'utf8');
+                const match = cspTag.exec(index);
+                if (!match) {
+                    throw new Error('В index.html не найдена политика Content Security Policy.');
+                }
+                const policy = match[1].trim().replace(/\s+/g, ' ');
                 if (reportOnly) {
                     res.setHeader('Content-Security-Policy-Report-Only', policy + ' report-uri /lab/csp-report;');
+                    if (file === 'index.html') {
+                        body = index.replace(cspTag, '');
+                    }
                 } else if (file === 'lab/security.html') {
                     res.setHeader('Content-Security-Policy', policy);
                 }
             }
 
-            const body = file === 'index.html'
-                ? (reportOnly ? index.replace(cspTag, '') : index)
-                : await readFile(path.join(root, file));
-            res.writeHead(200, { 'Content-Type': mimeTypes[path.extname(file)] }).end(body);
+            res.writeHead(200, { 'Content-Type': mimeTypes[extension] }).end(body);
         } catch (error) {
             console.error(error);
             res.writeHead(500).end('Server error');
